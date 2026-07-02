@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhysicsLab — Solve Any Physics Problem</title>
+  <meta name="description" content="An intelligent physics solver powered by neural networks. Solve oscillators, kinematics, electromagnetism, optics, thermodynamics and more with step-by-step solutions.">
+
+  <!-- Fonts: Source Serif for headings (academic feel), DM Sans for body -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <!-- KaTeX for math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #0c1220;
+      --bg-secondary: #111827;
+      --bg-card: #1a2332;
+      --bg-card-hover: #1f2b3d;
+      --border-subtle: rgba(148, 163, 184, 0.08);
+      --border-medium: rgba(148, 163, 184, 0.15);
+      --accent-blue: #3b82f6;
+      --accent-blue-dim: rgba(59, 130, 246, 0.12);
+      --accent-teal: #14b8a6;
+      --accent-teal-dim: rgba(20, 184, 166, 0.12);
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-green: #22c55e;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-tertiary: #64748b;
+      --font-heading: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Top Navigation Bar ─── */
+    .navbar {
+      background: rgba(12, 18, 32, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-logo {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-teal));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: white;
+      font-family: var(--font-heading);
+    }
+
+    .nav-title {
+      font-family: var(--font-heading);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--accent-green);
+      font-weight: 500;
+    }
+
+    .nav-status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: statusPulse 2s infinite;
+    }
+
+    @keyframes statusPulse {
+      0%, 100% { opacity: 0.5; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+      50% { opacity: 1; box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    }
+
+    /* ─── Hero Section ─── */
+    .hero {
+      padding: 48px 32px 32px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .hero h1 {
+      font-family: var(--font-heading);
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+    }
+
+    .hero-subtitle {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.6;
+      max-width: 680px;
+    }
+
+    .hero-tags {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .tag-blue { background: var(--accent-blue-dim); color: var(--accent-blue); border: 1px solid rgba(59,130,246,0.2); }
+    .tag-teal { background: var(--accent-teal-dim); color: var(--accent-teal); border: 1px solid rgba(20,184,166,0.2); }
+
+    /* ─── Main Layout ─── */
+    .main-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 32px 48px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+    }
+
+    /* ─── Card Base ─── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+
+    .card:hover { border-color: var(--border-medium); }
+
+    .card-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .icon-blue { background: var(--accent-blue-dim); color: var(--accent-blue); }
+    .icon-teal { background: var(--accent-teal-dim); color: var(--accent-teal); }
+
+    /* ─── Chat Console ─── */
+    .chat-card {
+      display: flex;
+      flex-direction: column;
+      height: 640px;
+    }
+
+    .chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-body::-webkit-scrollbar { width: 5px; }
+    .chat-body::-webkit-scrollbar-track { background: transparent; }
+    .chat-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.15); border-radius: 4px; }
+
+    /* Messages */
+    .msg {
+      max-width: 88%;
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      font-size: 0.92rem;
+      line-height: 1.65;
+      animation: msgSlide 0.25s ease-out;
+      position: relative;
+    }
+
+    @keyframes msgSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.18);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.user .msg-label { color: var(--accent-blue); }
+
+    .msg.agent {
+      align-self: flex-start;
+      background: rgba(148, 163, 184, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.agent .msg-label { color: var(--accent-teal); }
+
+    /* Answer content inside agent messages */
+    .msg.agent .answer-content {
+      font-family: var(--font-body);
+    }
+
+    .msg.agent .answer-content .formula-line {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: #c4b5fd;
+      padding: 2px 0;
+    }
+
+    .msg.agent .answer-content .result-line {
+      font-weight: 700;
+      color: var(--accent-teal);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .msg.agent .answer-content .given-line {
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
+
+    /* Verdict badges */
+    .verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 10px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .verdict-badge.high { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); color: var(--accent-green); }
+    .verdict-badge.moderate { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); color: var(--accent-amber); }
+    .verdict-badge.low { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: var(--accent-red); }
+
+    /* Typing dots */
+    .typing-dots {
+      display: none;
+      align-self: flex-start;
+      padding: 10px 16px;
+      background: rgba(148,163,184,0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      border-bottom-left-radius: 4px;
+      gap: 5px;
+    }
+
+    .typing-dots.visible { display: flex; }
+
+    .dot {
+      width: 7px; height: 7px;
+      background: var(--accent-teal);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.15s; }
+    .dot:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* Input area */
+    .chat-input-area {
+      padding: 16px 22px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-textarea {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      padding: 12px 16px;
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .chat-textarea:focus {
+      border-color: rgba(59, 130, 246, 0.4);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.08);
+    }
+
+    .chat-textarea::placeholder { color: var(--text-tertiary); }
+
+    .send-btn {
+      background: var(--accent-blue);
+      border: none;
+      color: white;
+      width: 46px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .send-btn:hover { background: #2563eb; transform: translateY(-1px); }
+    .send-btn:active { transform: translateY(1px); }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .example-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 5px 12px;
+      background: rgba(148, 163, 184, 0.06);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font-body);
+    }
+
+    .chip:hover {
+      background: var(--accent-blue-dim);
+      border-color: rgba(59, 130, 246, 0.25);
+      color: var(--accent-blue);
+    }
+
+    /* ─── Sidebar ─── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Metrics */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 18px 20px;
+    }
+
+    .metric-box {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .metric-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-tertiary);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Chart */
+    .chart-area {
+      padding: 18px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-wrapper {
+      flex: 1;
+      min-height: 200px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chart-placeholder {
+      color: var(--text-tertiary);
+      font-size: 0.85rem;
+      text-align: center;
+      font-style: italic;
+    }
+
+    /* PINN Trace */
+    .trace-block {
+      margin-top: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .trace-toggle {
+      padding: 8px 12px;
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid transparent;
+      transition: background 0.2s;
+      font-family: var(--font-body);
+      font-weight: 600;
+    }
+
+    .trace-toggle:hover { background: rgba(148,163,184,0.04); }
+
+    .trace-code {
+      display: none;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #86efac;
+      max-height: 120px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* How it Works panel */
+    .how-it-works {
+      padding: 20px;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 24px; height: 24px;
+      min-width: 24px;
+      border-radius: 50%;
+      background: var(--accent-blue-dim);
+      color: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .step-text {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .step-text strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 0.78rem;
+      color: var(--text-tertiary);
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 16px;
+    }
+
+    /* ─── Mobile ─── */
+    @media (max-width: 960px) {
+      .main-container { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 1.8rem; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-logo">P</div>
+      <span class="nav-title">PhysicsLab</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#" id="navSolver">Solver</a></li>
+      <li><a href="#" id="navTopics">Topics</a></li>
+      <li><a href="#" id="navAbout">About</a></li>
+    </ul>
+    <div class="nav-status">
+      <span class="nav-status-dot"></span>
+      Engine Active
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1>Solve Any Physics Problem</h1>
+    <p class="hero-subtitle">
+      Type your question below. The engine extracts parameters, solves the equation analytically, and verifies the answer using a Physics-Informed Neural Network.
+    </p>
+    <div class="hero-tags">
+      <span class="tag tag-blue">Oscillators</span>
+      <span class="tag tag-teal">Kinematics</span>
+      <span class="tag tag-blue">Electromagnetism</span>
+      <span class="tag tag-teal">Optics</span>
+      <span class="tag tag-blue">Circuits</span>
+      <span class="tag tag-teal">Waves</span>
+      <span class="tag tag-blue">Thermodynamics</span>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <div class="main-container">
+
+    <!-- Chat Panel -->
+    <div class="card chat-card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="card-title-icon icon-blue">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          Problem Console
+        </div>
+      </div>
+
+      <div class="chat-body" id="chatBox">
+        <div class="msg agent">
+          <div class="msg-label">Engine</div>
+          <div>Describe a physics problem with numerical values. For example: <em>"A 2 kg mass on a spring (k = 10 N/m), damping 1, starts at 1 m. Find position at t = 4s."</em></div>
+        </div>
+      </div>
+
+      <div class="typing-dots" id="typingDots">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="chat-input-row">
+          <textarea class="chat-textarea" id="userInput" rows="2" placeholder="Describe your physics problem here..."></textarea>
+          <button class="send-btn" id="sendBtn" title="Solve">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+        <div class="example-chips">
+          <span class="chip" data-q="A ball is thrown at 25 m/s at 60 degrees. Find range, max height and time of flight.">Projectile</span>
+          <span class="chip" data-q="A 2 kg mass on a spring with stiffness 10 N/m and damping 1, starting at position 1m. Find position at t=4s.">Damped Oscillator</span>
+          <span class="chip" data-q="A simple pendulum of length 1.5 m. Find time period and frequency.">Pendulum</span>
+          <span class="chip" data-q="A circuit has voltage 24V and resistance 6 ohm. Find current and power.">Circuit</span>
+          <span class="chip" data-q="An object is dropped from a height of 80m. Find time to hit ground and final velocity.">Free Fall</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+      <!-- Metrics -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon icon-teal">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </div>
+            Live Metrics
+          </div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">Queries</div>
+            <div class="metric-value" id="mTotal">0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Latency</div>
+            <div class="metric-value" id="mLatency">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">PINN Calls</div>
+            <div class="metric-value" id="mTool">0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Queue</div>
+            <div class="metric-value" id="mQueue">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trajectory Chart -->
+      <div class="card" style="flex:1;">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon icon-blue">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+            </div>
+            Trajectory Plot
+          </div>
+        </div>
+        <div class="chart-area">
+          <div class="chart-wrapper" id="chartWrapper">
+            <div class="chart-placeholder" id="noData">Run a solver query to see the trajectory plot here.</div>
+            <canvas id="solutionChart" style="display:none;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- How it Works -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon icon-teal">?</div>
+            How It Works
+          </div>
+        </div>
+        <div class="how-it-works">
+          <ul class="step-list">
+            <li class="step-item">
+              <div class="step-num">1</div>
+              <div class="step-text"><strong>Parse</strong> — Extract physical quantities (mass, stiffness, velocity) from your question.</div>
+            </li>
+            <li class="step-item">
+              <div class="step-num">2</div>
+              <div class="step-text"><strong>Solve</strong> — Run the PINN neural network to compute the differential equation solution.</div>
+            </li>
+            <li class="step-item">
+              <div class="step-num">3</div>
+              <div class="step-text"><strong>Verify</strong> — Cross-check with the analytical solution and compute a confidence score.</div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <footer class="footer">
+    PhysicsLab &mdash; Powered by PINN Neural Networks &amp; Analytical Solvers
+  </footer>
+
+  <script>
+    const API = window.location.origin;
+    const chatBox = document.getElementById('chatBox');
+    const input = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const typingDots = document.getElementById('typingDots');
+    const noData = document.getElementById('noData');
+    const chartCanvas = document.getElementById('solutionChart');
+    let chart = null;
+
+    // Example chips
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        input.value = chip.dataset.q;
+        input.focus();
+      });
+    });
+
+    // Format answer text: convert markdown-style bold, add line breaks, and style formulas
+    function formatAnswer(text) {
+      if (!text) return '';
+      let html = text;
+      // Escape HTML
+      html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      // Bold **text**
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      // Line breaks
+      html = html.replace(/\n/g, '<br>');
+      return html;
+    }
+
+    function addMsg(text, role, verdict, trace) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+
+      const label = document.createElement('div');
+      label.className = 'msg-label';
+      label.textContent = role === 'user' ? 'You' : 'Engine';
+      div.appendChild(label);
+
+      const body = document.createElement('div');
+      body.className = 'answer-content';
+      if (role === 'agent') {
+        body.innerHTML = formatAnswer(text);
+      } else {
+        body.textContent = text;
+      }
+      div.appendChild(body);
+
+      if (verdict) {
+        const badge = document.createElement('div');
+        let cls = 'high', icon = '✓ High';
+        if (verdict === 'moderate_confidence') { cls = 'moderate'; icon = '⚠ Moderate'; }
+        else if (verdict === 'low_confidence') { cls = 'low'; icon = '✗ Low'; }
+        badge.className = `verdict-badge ${cls}`;
+        badge.textContent = `${icon} Confidence`;
+        div.appendChild(badge);
+      }
+
+      if (trace) {
+        const tb = document.createElement('div');
+        tb.className = 'trace-block';
+        const toggle = document.createElement('div');
+        toggle.className = 'trace-toggle';
+        toggle.innerHTML = '<span>PINN Diagnostics</span><span style="font-size:0.68rem;">▼</span>';
+        const code = document.createElement('pre');
+        code.className = 'trace-code';
+        code.textContent = JSON.stringify(trace, null, 2);
+        toggle.onclick = () => {
+          const open = code.style.display === 'block';
+          code.style.display = open ? 'none' : 'block';
+        };
+        tb.appendChild(toggle);
+        tb.appendChild(code);
+        div.appendChild(tb);
+      }
+
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function showTyping(v) {
+      typingDots.classList.toggle('visible', v);
+      if (v) { chatBox.appendChild(typingDots); chatBox.scrollTop = chatBox.scrollHeight; }
+    }
+
+    sendBtn.addEventListener('click', doSend);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } });
+
+    async function doSend() {
+      const msg = input.value.trim();
+      if (!msg) return;
+      addMsg(msg, 'user');
+      input.value = '';
+      sendBtn.disabled = true;
+      showTyping(true);
+
+      try {
+        const res = await fetch(`${API}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Solver failed');
+        }
+        const data = await res.json();
+        showTyping(false);
+
+        let verdict = null, trace = null;
+        if (data.tool_trace) {
+          verdict = data.tool_trace.verification.verdict;
+          trace = {
+            residual: data.tool_trace.verification.physics_residual,
+            rmse: data.tool_trace.verification.rmse_vs_analytical,
+            analytical: data.tool_trace.verification.analytical_available
+          };
+          renderChart(data.tool_trace.time_points, data.tool_trace.position_values);
+        }
+        addMsg(data.reply, 'agent', verdict, trace);
+        refreshMetrics();
+      } catch (err) {
+        showTyping(false);
+        addMsg('Error: ' + err.message, 'agent');
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function renderChart(t, x) {
+      noData.style.display = 'none';
+      chartCanvas.style.display = 'block';
+      const ctx = chartCanvas.getContext('2d');
+      if (chart) chart.destroy();
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 180);
+      grad.addColorStop(0, 'rgba(59, 130, 246, 0.3)');
+      grad.addColorStop(1, 'rgba(20, 184, 166, 0.02)');
+
+      chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: t.map(v => v.toFixed(2)),
+          datasets: [{
+            label: 'x(t)',
+            data: x,
+            borderColor: '#3b82f6',
+            borderWidth: 2.5,
+            fill: true,
+            backgroundColor: grad,
+            tension: 0.35,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            pointHoverBackgroundColor: '#14b8a6'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: { color: 'rgba(148,163,184,0.04)' },
+              ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 10 }, maxTicksLimit: 7 }
+            },
+            y: {
+              grid: { color: 'rgba(148,163,184,0.04)' },
+              ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 10 } }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    async function refreshMetrics() {
+      try {
+        const res = await fetch(`${API}/metrics`);
+        const m = await res.json();
+        document.getElementById('mTotal').textContent = m.total_requests;
+        document.getElementById('mLatency').textContent = m.avg_latency_ms ? m.avg_latency_ms + ' ms' : '—';
+        document.getElementById('mTool').textContent = m.tool_calls_made;
+        document.getElementById('mQueue').textContent = m.queue_size_right_now;
+      } catch(e) {}
+    }
+
+    refreshMetrics();
+    setInterval(refreshMetrics, 4000);
+  </script>
+</body>
+</html>
